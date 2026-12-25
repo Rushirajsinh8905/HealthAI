@@ -1,0 +1,33 @@
+{
+  "target": "next-day recorded steps",
+  "history_days": 28,
+  "training": "synthetic HealthAI data only",
+  "seed": 42,
+  "selected_epoch": 5,
+  "train_windows": 20800,
+  "validation_windows": 1800,
+  "synthetic_test": {
+    "profiles": 100,
+    "forecasts": 1800,
+    "zero_targets": 0,
+    "mae_steps": {
+      "previous_day": 1834.87,
+      "mean7": 1466.45,
+      "ridge": 1385.82,
+      "compact_tft": 1435.86
+    }
+  },
+  "fitbit_external": {
+    "profiles": 26,
+    "forecasts": 71,
+    "zero_targets": 10,
+    "mae_steps": {
+      "previous_day": 3657.2,
+      "mean7": 3260.36,
+      "ridge": 3186.91,
+      "compact_tft": 3220.39
+    }
+  },
+  "fitbit_member": "mturkfitbit_export_4.12.16-5.12.16/Fitabase Data 4.12.16-5.12.16/dailySteps_merged.csv",
+  "sha256": "6142382005ae485049a701b0b0e7099ee594af26cf05667928e034e45446a601"
+}

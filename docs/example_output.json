@@ -1,0 +1,142 @@
+{
+  "first_day": {
+    "forecast_score": 76.62,
+    "forecast_date": "2026-05-01",
+    "history_days_used": 1,
+    "model": "ridge_1d",
+    "data_source": "single_checkin",
+    "user_id_used": null,
+    "rule_based_score": 74.0,
+    "final_score": 74.0,
+    "tft_health_score": null
+  },
+  "components": {
+    "forecast_score": 76.62,
+    "forecast_date": "2026-05-01",
+    "history_days_used": 1,
+    "model": "ridge_1d",
+    "data_source": "single_checkin",
+    "user_id_used": null,
+    "recommendations": [
+      {
+        "feature": "Mental_Score",
+        "current_value": 12.0,
+        "target_value": 13.0,
+        "delta": 1.0,
+        "tip": "Illustrative change in one component score.",
+        "rank": 1
+      },
+      {
+        "feature": "Physical_Score",
+        "current_value": 30.0,
+        "target_value": 31.0,
+        "delta": 0.95,
+        "tip": "Illustrative change in one component score.",
+        "rank": 2
+      },
+      {
+        "feature": "Diet_Score",
+        "current_value": 18.0,
+        "target_value": 19.0,
+        "delta": 0.34,
+        "tip": "Illustrative change in one component score.",
+        "rank": 3
+      }
+    ],
+    "explainability": {
+      "note": "One-component forecast sensitivity. These changes are hypothetical."
+    },
+    "baseline_score": 76.62
+  },
+  "tft": {
+    "forecast_score": 81.94,
+    "model": "tft_demo",
+    "forecast_date": "2024-03-31",
+    "history_days_used": 28,
+    "user_id_used": 100,
+    "data_source": "synthetic_demo",
+    "recommendations": [
+      {
+        "feature": "Sleep_Hours",
+        "current_value": 4.0,
+        "target_value": 8.0,
+        "unit": "hrs",
+        "previous_seven_day_mean": 6.94,
+        "delta": 0.51,
+        "vsn_weight": 0.13401,
+        "tip": "Compare the simulated sleep hours with the original seven days.",
+        "rank": 1
+      },
+      {
+        "feature": "Exercise_Minutes",
+        "current_value": 10.0,
+        "target_value": 30,
+        "unit": "min",
+        "previous_seven_day_mean": 45.7,
+        "delta": 0.32,
+        "vsn_weight": 0.05135,
+        "tip": "Compare the simulated exercise minutes with the original seven days.",
+        "rank": 2
+      },
+      {
+        "feature": "Stress_Level",
+        "current_value": 5.0,
+        "target_value": 3,
+        "unit": "/10",
+        "previous_seven_day_mean": 3.17,
+        "delta": 0.17,
+        "vsn_weight": 0.03402,
+        "tip": "Compare the simulated stress level with the original seven days.",
+        "rank": 3
+      }
+    ],
+    "explainability": {
+      "top_features_by_vsn": [
+        {
+          "feature": "Sleep_Hours",
+          "weight": 0.13401
+        },
+        {
+          "feature": "Diet_Quality",
+          "weight": 0.07313
+        },
+        {
+          "feature": "sedentary_time_hours",
+          "weight": 0.06822
+        },
+        {
+          "feature": "day_of_week",
+          "weight": 0.06381
+        },
+        {
+          "feature": "month",
+          "weight": 0.05879
+        }
+      ],
+      "temporal_attention": [
+        {
+          "days_ago": 8,
+          "weight": 0.10401
+        },
+        {
+          "days_ago": 16,
+          "weight": 0.07302
+        },
+        {
+          "days_ago": 23,
+          "weight": 0.04982
+        },
+        {
+          "days_ago": 9,
+          "weight": 0.04968
+        },
+        {
+          "days_ago": 12,
+          "weight": 0.04617
+        }
+      ],
+      "note": "Simulated effects over seven observed demo days. No causal interpretation."
+    },
+    "baseline_score": 81.94
+  }
+}

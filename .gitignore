@@ -1,29 +1,48 @@
-# Environment / secrets
+# Local configuration and credentials
 .env
 .env.*
 !.env.example
-backend/.env
-backend/.env.*
-
-# macOS
-.DS_Store
-
-# Python
+*.pem
+*.key
+*.p12
+*credentials*.json
+*service-account*.json
+*.log
+.venv/
+venv/
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.mypy_cache/
-
-# IDE
+*.egg-info/
+*.sqlite*
+*.db
+.DS_Store
 .idea/
 .vscode/
-
-# Flutter
-**/build/
-.dart_tool/
-
-# Generated ML results
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+# Use synthetic data only. Local downloads, exports and runs stay private.
+*.zip
+*.csv
+!data/health_lifestyle_dataset.csv
+*.parquet
+data/*
+!data/health_lifestyle_dataset.csv
+!data/README.md
+mlruns/
+mlartifacts/
+lightning_logs/
 machine_learning/results/
-
-# Logs
-*.log
+*.h5
+*.keras
+!machine_learning/models/profile_encoder/encoder.keras
+*.pkl
+*.ckpt
+!machine_learning/models/FINAL_TFT_HEALTH_MODEL.ckpt
+*.pt
+!machine_learning/models/benchmark/lstm.pt
+!machine_learning/models/benchmark/tft.pt

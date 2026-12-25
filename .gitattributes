@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.ckpt binary
+*.keras binary
+*.pt binary
+data/health_lifestyle_dataset.csv -text

@@ -1,0 +1,21 @@
+{
+  "checkin_date": "2026-04-30",
+  "Sleep_Hours": 4,
+  "Steps": 1000,
+  "Exercise_Minutes": 10,
+  "Water_Intake_L": 2,
+  "Mood_Score": 4,
+  "Stress_Level": 5,
+  "Social_Media_Usage": 3,
+  "final_calories": 1800,
+  "final_protein": 60,
+  "final_carbs": 190,
+  "final_fat": 50,
+  "posture_score": 3,
+  "Diet_Quality": "Moderate",
+  "Physical_Score": 30,
+  "Mental_Score": 12,
+  "Diet_Score": 18,
+  "Risk_Score": 10,
+  "Chronic_Score": 4
+}

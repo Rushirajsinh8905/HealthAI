@@ -1,0 +1,36 @@
+{
+  "protocol": {
+    "source": "https://www.kaggle.com/datasets/arashnic/fitbit",
+    "sha256": "6142382005ae485049a701b0b0e7099ee594af26cf05667928e034e45446a601",
+    "rows": 940,
+    "ids": 33,
+    "target": "next-day recorded step total",
+    "seed": 42,
+    "window": 7,
+    "folds": 5,
+    "test_start": "2016-05-06",
+    "zero_step_rows_retained": 77
+  },
+  "metrics": {
+    "validation_profiles": 32,
+    "validation_ridge_mae": 3104.5183328333974,
+    "validation_ridge_rmse": 4599.130320177145,
+    "validation_ridge_n": 209,
+    "validation_mean_mae": 3052.5625427204377,
+    "validation_mean_rmse": 4587.542991691214,
+    "validation_mean_n": 209,
+    "validation_repeat_mae": 3701.0765550239234,
+    "validation_repeat_rmse": 5652.569391213879,
+    "validation_repeat_n": 209,
+    "test_profiles": 29,
+    "test_ridge_mae": 3024.6305291268936,
+    "test_ridge_rmse": 4014.641682743897,
+    "test_ridge_n": 183,
+    "test_mean_mae": 2944.637002341921,
+    "test_mean_rmse": 4011.4053740897352,
+    "test_mean_n": 183,
+    "test_repeat_mae": 3292.3497267759562,
+    "test_repeat_rmse": 4541.240811638337,
+    "test_repeat_n": 183
+  }
+}

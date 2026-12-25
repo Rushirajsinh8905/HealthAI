@@ -1,0 +1,61 @@
+{
+  "protocol": {
+    "dataset_sha256": "df7d38adc8e5345da9acc6d409c0d80f1936b4bf31304f918899dfcfe592c867",
+    "seed": 42,
+    "window": 28,
+    "train_n": 20800,
+    "train_profiles": 800,
+    "validation_profiles": 100,
+    "test_profiles": 100,
+    "target": "next-day score minus prior seven-day average",
+    "target_days": "29-54 / 55-72 / 73-90",
+    "epochs_limit": 5
+  },
+  "results": {
+    "mean7": {
+      "validation_mae": 2.7823827266693115,
+      "validation_rmse": 3.5430684089660645,
+      "validation_n": 1800,
+      "test_mae": 2.6170296669006348,
+      "test_rmse": 3.327319383621216,
+      "test_n": 1800
+    },
+    "Ridge": {
+      "validation_mae": 2.4788107872009277,
+      "validation_rmse": 3.1171889305114746,
+      "validation_n": 1800,
+      "test_mae": 2.3778698444366455,
+      "test_rmse": 2.9667270183563232,
+      "test_n": 1800
+    },
+    "XGBoost": {
+      "validation_mae": 2.6008641719818115,
+      "validation_rmse": 3.2772581577301025,
+      "validation_n": 1800,
+      "test_mae": 2.4422686100006104,
+      "test_rmse": 3.0690150260925293,
+      "test_n": 1800
+    },
+    "LSTM": {
+      "validation_mae": 2.486116647720337,
+      "validation_rmse": 3.145580530166626,
+      "validation_n": 1800,
+      "test_mae": 2.3927547931671143,
+      "test_rmse": 2.9937798976898193,
+      "test_n": 1800,
+      "epoch": 5,
+      "parameters": 5281
+    },
+    "TFT": {
+      "validation_mae": 2.564371109008789,
+      "validation_rmse": 3.2769436836242676,
+      "validation_n": 1800,
+      "test_mae": 2.463834524154663,
+      "test_rmse": 3.1030354499816895,
+      "test_n": 1800,
+      "epoch": 5,
+      "parameters": 17053
+    }
+  },
+  "selected_by_validation_mae": "Ridge"
+}

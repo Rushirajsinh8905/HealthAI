@@ -1,180 +1,189 @@
+"""Train the 28-day TFT and export the best validation checkpoint for inference."""
 
-import warnings
-warnings.filterwarnings("ignore")
+import argparse
 
-import pandas as pd
-import numpy as np
+import lightning.pytorch as pl
 import torch
-import pytorch_lightning as pl
-
-from pytorch_lightning import Trainer
-from pytorch_lightning.callbacks import EarlyStopping, LearningRateMonitor
-
-from pytorch_forecasting import TimeSeriesDataSet, TemporalFusionTransformer
+from lightning.pytorch import Trainer
+from lightning.pytorch.callbacks import EarlyStopping, ModelCheckpoint
+from pytorch_forecasting import TemporalFusionTransformer, TimeSeriesDataSet
 from pytorch_forecasting.data import GroupNormalizer
 from pytorch_forecasting.data.encoders import NaNLabelEncoder
 from pytorch_forecasting.metrics import MAE
 
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from machine_learning.inference.complete_what_if import (
+    DATA_PATH,
+    RESULTS_DIR,
+    USER_ID,
+    load_data,
+)
+
+ENCODER_LEN, PRED_LEN = 28, 1
 
 
-pl.seed_everything(42)
-DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
-print(f"Using device: {DEVICE}")
+def training_dataset(train_df):
+    static_categoricals = [
+        "Gender",
+        "Occupation",
+        "Country",
+        "Smoking_Habit",
+        "Alcohol_Consumption",
+        "Diabetes",
+        "Mental_Health_Condition",
+        "under_treatment",
+    ]
 
-DATA_PATH = "/Users/rushirajsinhdabhi/Desktop/rushi/8th Sem Internship/Code/TFT_MODEL/Dataset/health_lifestyle_dataset.csv"
+    static_reals = ["Age", "Height_cm"]
 
-print("\nLoading dataset...")
-df = pd.read_csv(DATA_PATH)
+    time_varying_known_categoricals = ["day_of_week", "is_weekend", "Season"]
+    time_varying_known_reals = ["month"]
 
-df["Date"] = pd.to_datetime(df["Date"])
-df = df.sort_values(["UserID", "Date"]).reset_index(drop=True)
+    time_varying_unknown_categoricals = ["Diet_Quality"]
 
-print(f"Records: {len(df):,}")
-print(f"   Users: {df.UserID.nunique()}")
+    time_varying_unknown_reals = [
+        "Weight_kg",
+        "BMI",
+        "Sleep_Hours",
+        "Exercise_Minutes",
+        "Steps",
+        "Heart_Rate_Avg",
+        "Physical_Activity_Hours",
+        "Mood_Score",
+        "Stress_Level",
+        "Social_Media_Usage",
+        "final_calories",
+        "final_protein",
+        "final_carbs",
+        "final_fat",
+        "Water_Intake_L",
+        "sedentary_time_hours",
+        "active_time_hours",
+        "posture_score",
+        "Physical_Score",
+        "Mental_Score",
+        "Diet_Score",
+        "Risk_Score",
+        "Chronic_Score",
+    ]
 
+    TARGET = "Health_Score"
 
-# categoricals
-for c in df.select_dtypes("object").columns:
-    df[c] = df[c].fillna("missing").astype(str).astype("category")
+    categorical_encoders = {
+        c: NaNLabelEncoder(add_nan=True)
+        for c in static_categoricals
+        + time_varying_known_categoricals
+        + time_varying_unknown_categoricals
+    }
 
-# numerics
-num_cols = df.select_dtypes(include=["int64", "float64"]).columns
-num_cols = [c for c in num_cols if c not in ["UserID"]]
-
-for c in num_cols:
-    df[c] = (
-        df.groupby("UserID")[c]
-        .apply(lambda x: x.ffill().bfill())
-        .reset_index(level=0, drop=True)
+    return TimeSeriesDataSet(
+        train_df,
+        time_idx="time_idx",
+        target=TARGET,
+        group_ids=["UserID"],
+        max_encoder_length=ENCODER_LEN,
+        max_prediction_length=PRED_LEN,
+        static_categoricals=static_categoricals,
+        static_reals=static_reals,
+        time_varying_known_categoricals=time_varying_known_categoricals,
+        time_varying_known_reals=time_varying_known_reals,
+        time_varying_unknown_categoricals=time_varying_unknown_categoricals,
+        time_varying_unknown_reals=time_varying_unknown_reals,
+        categorical_encoders=categorical_encoders,
+        target_normalizer=GroupNormalizer(groups=["UserID"], transformation="softplus"),
+        add_relative_time_idx=True,
+        add_target_scales=True,
+        add_encoder_length=True,
     )
 
-df[num_cols] = df[num_cols].fillna(df[num_cols].median())
+
+def fit(epochs=50, accelerator="cpu", smoke=False):
+    pl.seed_everything(42, workers=True)
+    torch.set_num_threads(3)
+    frame = load_data(DATA_PATH)
+    if smoke:
+        if USER_ID not in frame.UserID.values:
+            raise ValueError("Choose an existing synthetic DEMO_USER_ID")
+        ids = [USER_ID, *frame.UserID.unique()[:8]]
+        frame = frame[frame.UserID.isin(ids)].copy()
+    if not frame.groupby("UserID").size().eq(90).all():
+        raise ValueError("This split expects 90 consecutive days per profile")
+    train = training_dataset(frame[frame.time_idx < 54].copy())
+    # Drop the first 26 days. The resulting first 28 observations are history
+    # only. Validation targets span days 55–72. Days 73–90 stay unseen.
+    validation = TimeSeriesDataSet.from_dataset(
+        train,
+        frame[frame.time_idx.between(54 - ENCODER_LEN, 71)].copy(),
+        stop_randomization=True,
+    )
+    tft = TemporalFusionTransformer.from_dataset(
+        train,
+        hidden_size=16 if smoke else 256,
+        lstm_layers=2,
+        attention_head_size=4,
+        dropout=0.1,
+        hidden_continuous_size=16,
+        learning_rate=1e-3,
+        loss=MAE(),
+    )
+    out = RESULTS_DIR / ("tft_smoke" if smoke else "tft")
+    out.mkdir(exist_ok=True, parents=True)
+    checkpoint = ModelCheckpoint(
+        dirpath=out / "training",
+        filename="best",
+        monitor="val_loss",
+        mode="min",
+        save_top_k=1,
+        enable_version_counter=False,
+    )
+    trainer = Trainer(
+        default_root_dir=out,
+        max_epochs=1 if smoke else epochs,
+        accelerator="cpu" if smoke else accelerator,
+        devices=1,
+        gradient_clip_val=0.1,
+        callbacks=[EarlyStopping(monitor="val_loss", patience=10), checkpoint],
+        logger=False,
+        enable_progress_bar=False,
+        enable_model_summary=False,
+        limit_train_batches=2 if smoke else 1.0,
+        limit_val_batches=2 if smoke else 1.0,
+    )
+    trainer.fit(
+        tft,
+        train.to_dataloader(train=True, batch_size=8 if smoke else 128, num_workers=0),
+        validation.to_dataloader(
+            train=False, batch_size=8 if smoke else 256, num_workers=0
+        ),
+    )
+    if not checkpoint.best_model_path:
+        raise RuntimeError("No valid checkpoint was produced")
+    saved = torch.load(
+        checkpoint.best_model_path, map_location="cpu", weights_only=False
+    )
+    packed = {
+        key: saved[key]
+        for key in ("state_dict", "hyper_parameters", "dataset_parameters")
+    }
+    dest = out / "inference.ckpt"
+    torch.save(packed, dest)
+    print(f"Exported epoch {saved['epoch'] + 1} to {dest}")
+    return dest
 
 
-df["time_idx"] = df.groupby("UserID").cumcount()
-df["day_of_week"] = df["Date"].dt.dayofweek.astype(str).astype("category")
-df["is_weekend"] = df["Date"].dt.dayofweek.isin([5, 6]).astype(int).astype(str).astype("category")
-df["month"] = df["Date"].dt.month
-df["Season"] = df["Season"].astype(str).astype("category")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--epochs", type=int, default=50)
+    parser.add_argument(
+        "--accelerator", choices=["cpu", "gpu", "mps", "auto"], default="cpu"
+    )
+    parser.add_argument(
+        "--smoke", action="store_true", help="Tiny two-batch CPU integration test"
+    )
+    args = parser.parse_args()
+    if args.epochs < 1:
+        parser.error("Epochs must be positive")
+    fit(args.epochs, args.accelerator, args.smoke)
 
 
-ENCODER_LEN = 28
-PRED_LEN = 1
-
-train_parts, val_parts, test_parts = [], [], []
-
-for _, g in df.groupby("UserID"):
-    n = len(g)
-    t_end = int(n * 0.6)
-    v_end = int(n * 0.8)
-
-    train_parts.append(g.iloc[:t_end])
-
-    #INCLUDE HISTORY
-    val_parts.append(g.iloc[t_end - ENCODER_LEN : v_end])
-    test_parts.append(g.iloc[v_end - ENCODER_LEN :])
-
-train_df = pd.concat(train_parts).reset_index(drop=True)
-val_df   = pd.concat(val_parts).reset_index(drop=True)
-test_df  = pd.concat(test_parts).reset_index(drop=True)
-
-print("\nData split (with context):")
-print(f"   Train: {len(train_df):,}")
-print(f"   Val:   {len(val_df):,}")
-print(f"   Test:  {len(test_df):,}")
-
-
-static_categoricals = [
-    "Gender", "Occupation", "Country",
-    "Smoking_Habit", "Alcohol_Consumption",
-    "Diabetes", "Mental_Health_Condition",
-    "under_treatment"
-]
-
-static_reals = ["Age", "Height_cm"]
-
-time_varying_known_categoricals = ["day_of_week", "is_weekend", "Season"]
-time_varying_known_reals = ["month"]
-
-time_varying_unknown_categoricals = ["Diet_Quality"]
-
-time_varying_unknown_reals = [
-    "Weight_kg", "BMI", "Sleep_Hours", "Exercise_Minutes",
-    "Steps", "Heart_Rate_Avg", "Physical_Activity_Hours",
-    "Mood_Score", "Stress_Level", "Social_Media_Usage",
-    "final_calories", "final_protein", "final_carbs", "final_fat",
-    "Water_Intake_L", "sedentary_time_hours", "active_time_hours",
-    "posture_score",
-    "Physical_Score", "Mental_Score",
-    "Diet_Score", "Risk_Score", "Chronic_Score"
-]
-
-TARGET = "Health_Score"
-
-categorical_encoders = {
-    c: NaNLabelEncoder(add_nan=True)
-    for c in static_categoricals
-    + time_varying_known_categoricals
-    + time_varying_unknown_categoricals
-}
-
-
-training = TimeSeriesDataSet(
-    train_df,
-    time_idx="time_idx",
-    target=TARGET,
-    group_ids=["UserID"],
-    max_encoder_length=ENCODER_LEN,
-    max_prediction_length=PRED_LEN,
-    static_categoricals=static_categoricals,
-    static_reals=static_reals,
-    time_varying_known_categoricals=time_varying_known_categoricals,
-    time_varying_known_reals=time_varying_known_reals,
-    time_varying_unknown_categoricals=time_varying_unknown_categoricals,
-    time_varying_unknown_reals=time_varying_unknown_reals,
-    categorical_encoders=categorical_encoders,
-    target_normalizer=GroupNormalizer(groups=["UserID"], transformation="softplus"),
-    add_relative_time_idx=True,
-    add_target_scales=True,
-    add_encoder_length=True,
-)
-
-validation = TimeSeriesDataSet.from_dataset(
-    training, val_df, stop_randomization=True
-)
-
-
-train_loader = training.to_dataloader(train=True, batch_size=128, num_workers=0)
-val_loader = validation.to_dataloader(train=False, batch_size=256, num_workers=0)
-
-
-tft = TemporalFusionTransformer.from_dataset(
-    training,
-    hidden_size=256,
-    lstm_layers=2,
-    attention_head_size=4,
-    dropout=0.1,
-    hidden_continuous_size=16,
-    learning_rate=1e-3,
-    loss=MAE(),
-)
-
-
-trainer = Trainer(
-    max_epochs=50,
-    accelerator=DEVICE,
-    devices=1,
-    gradient_clip_val=0.1,
-    callbacks=[
-        EarlyStopping(monitor="val_loss", patience=10),
-        LearningRateMonitor()
-    ],
-)
-
-print("\n Training started...\n")
-trainer.fit(tft, train_loader, val_loader)
-
-
-trainer.save_checkpoint("tft_health_model.ckpt")
-print("\n Training completed successfully")
+if __name__ == "__main__":
+    main()

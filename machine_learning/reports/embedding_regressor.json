@@ -1,0 +1,12 @@
+{
+  "protocol": "Reconstructed dense head. Same synthetic profiles. One target per period.",
+  "target_days": [
+    31,
+    55,
+    73
+  ],
+  "selected_epoch": 17,
+  "test_forecasts": 1000,
+  "test_mae": 4.700053313903809,
+  "mean7_mae": 2.684757142857143
+}

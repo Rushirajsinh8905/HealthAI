@@ -1,0 +1,17 @@
+**
+!requirements.txt
+!backend/
+!backend/*.py
+!machine_learning/
+!machine_learning/__init__.py
+!machine_learning/inference/
+!machine_learning/inference/__init__.py
+!machine_learning/inference/complete_what_if.py
+!machine_learning/models/
+!machine_learning/models/FINAL_TFT_HEALTH_MODEL.ckpt
+!machine_learning/models/ridge_*.json
+!data/
+!data/health_lifestyle_dataset.csv
+**/.env*
+**/__pycache__/
+**/*.pyc
